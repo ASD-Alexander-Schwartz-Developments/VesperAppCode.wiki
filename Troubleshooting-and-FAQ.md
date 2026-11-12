@@ -13,7 +13,7 @@
 - Disconnect/reconnect the dock in the app to force a re-scan.
 
 **My Nanotag isn't detected.**
-- Nanotags connect directly over USB, not via the dock — plug the tag itself in.
+- The Nanotag connects through the docking station like a Vesper: check it sits fully in the slot with the **TOP** side up and that the dock is connected.
 
 ## Firmware flashing
 
@@ -43,6 +43,8 @@
 - Corporate proxies/firewalls must allow HTTPS to the distribution CDN.
 
 ## Where to find logs
+
+A device with the **LOGGER** sensor enabled keeps its own health log next to its recordings; [Log Codes](Log-Codes) explains every event in it (for example why a recording stopped early).
 
 The **app data folder** is `%LOCALAPPDATA%\VesperApp` on Windows, `~/Library/Application Support/VesperApp` on macOS and `~/.local/share/VesperApp` on Linux.
 

@@ -52,7 +52,7 @@ Several jobs can run and be monitored at once; you can keep working in other tab
 
 ## Where files go
 
-Everything lands in your **working directory** (default `Documents/MyVesperData`, configurable in [Settings](Settings)), preserving a per-session folder structure with per-sensor subfolders (`AUD`, `IMU`, `EXG`, `TPRH`, `ALS`, `THCAM`, `DAT`, …).
+Everything lands in your **working directory** (default `Documents/MyVesperData`, configurable in [Settings](Settings)), preserving a per-session folder structure with per-sensor subfolders (`AUD`, `IMU`, `EXG`, `TPRH`, `ALS`, `THCAM`, `PRX`, `LOG`, `DAQ`, `HEALTH`, `DAT`).
 
 ## The live data browser
 
@@ -98,6 +98,7 @@ Devices write raw files as `XXXC.bin`, where `XXX` is a sequential number and `C
 | `O` | Log |
 | `S` | Analog DAQ |
 | `C` | Cameras |
+| `H` | Health logger (LOGGER) |
 
 ### Standard binary layout
 
@@ -121,6 +122,24 @@ The file header is identified by the signature `0xDEAFDAC0`; all fields are **li
 | Bitmask | 32-bit |
 | Configuration data 0–3 | 4 × 32-bit |
 
+### Health logger files (`H`)
+
+The optional **LOGGER** sensor (KOL firmware 1.8, Vesper and Pipistrelle firmware with the logger) writes `/log/<n>H.BIN` in the standard layout: the file header names the sensor `LOGGER`; *Sampling rate* is the sample period in ms, *Configuration data 0* the field mask, *Configuration data 1* the format version and device type. The data is a series of 4-byte-aligned records, each starting with an 8-byte header — type, size, info and the time in seconds since 1 January 2000:
+
+| Type | Info | Payload |
+|---|---|---|
+| `0x01` sample | fields present (bit 0 battery, 1 temperature, 2 clock correction, 3 sensors) | one 32-bit value per field: battery mV (Vesper / Pipistrelle / Nanotag: the cell; KOL: the battery-sense pin, half the battery after its diode; −1 = no reading, −2 = above range), temperature in 0.01 °C, correction in ppb, bitmap of sampling sensors |
+| `0x11` / `0x12` / `0x13` event | event code | none (error / warning / debug) |
+
+**Auto Decode** writes `<file>.csv` (one row per sample) and `<file>.log.csv` (time, level, code and a readable name per event) into the `HEALTH` folder. Every code is explained in [Log Codes](Log-Codes).
+
+On a **Nanotag** (firmware 1.35 or later) the logger has no file: its records live in a ring of NAND pages. **Download Data** reads them after the data pages and writes the same `HEALTH/H<first>-H<last>.HBN` with its `.csv` and `.log.csv` into the download folder. The same download also writes the Nanotag add-on boards (firmware 1.36 or later) as Vesper does: `TPRH/R….RBN` (temperature / humidity), `ALS/L….LBN` (light) and `PRX/X….XBN` (ProxTit encounters), one file per sensor session, each decoded to `<file>.csv`.
+
+### ProxTit encounter files (`X`)
+
+`X.BIN` (Vesper) and the Nanotag `PRX` pages hold 16-byte encounter records, exactly as the ProxTit tag delivers them: start time (Unix seconds on the tag clock), duration in seconds, the peer's 6-byte BLE address, the averaged RSSI and the peer's TX power in dBm. **Auto Decode** writes `<file>.csv` with start, end, duration, address, RSSI and TX power per encounter.
+
+
 ### GPS snapshot files
 
 GPS `.bin` files differ: a 1024-byte metadata header followed by raw I/Q sample data. The metadata starts with a 16-byte header carrying the magic word `0xA55AA55A`:
@@ -132,4 +151,4 @@ GPS `.bin` files differ: a 1024-byte metadata header followed by raw I/Q sample 
 - **Time** packs hours, minutes, seconds and a reserved byte (8-bit each).
 - **Date** packs a reserved byte, month, day and year (8-bit each).
 
-During parsing each snapshot is written out as `snap.YYYY_MM_dd_hh_mm_ss_GC0.dat` using the extracted timestamp — these are the `DAT` folders handed to the GNSS decoder plugin ([GNSS Decoding](GNSS-Decoding)).
+During parsing each snapshot is written out as `snap.YYYY_MM_dd_hh_mm_ss_GC0.dat` using the extracted timestamp, in UTC when the recording's `CLOCK.TXT` gives the unit's time base (otherwise in the unit's own time) — these are the `DAT` folders handed to the GNSS decoder plugin ([GNSS Decoding](GNSS-Decoding)).

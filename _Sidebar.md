@@ -8,12 +8,14 @@
 
 **Working with data**
 - [Recordings](Recordings)
+- [Log Codes](Log-Codes)
 - [GNSS Decoding](GNSS-Decoding)
 - [Live View](Live-View)
 
 **Device management**
 - [Configuration Editor](Configuration-Editor)
 - [Device Tests](Device-Tests)
+- [Clock Calibration](Clock-Calibration)
 - [Firmware Updates](Firmware-Updates)
 
 **Application**
